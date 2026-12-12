@@ -19,11 +19,11 @@
     "@nimo-deck/core": "*",
     "@nimo-deck/shared": "*",
     "@nimo-deck/sync": "*",
-    "adm-zip": "^0.5.16",
-    "archiver": "^7.0.1"
+    "adm-zip": "^0.6.1",
+    "archiver": "^8.0.0"
   },
   "devDependencies": {
-    "@types/adm-zip": "^0.5.7",
-    "@types/archiver": "^6.0.3"
+    "@types/adm-zip": "^0.5.8",
+    "@types/archiver": "^8.0.0"
   }
 }

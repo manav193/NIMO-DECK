@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@nimo-deck/shared": "*",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",

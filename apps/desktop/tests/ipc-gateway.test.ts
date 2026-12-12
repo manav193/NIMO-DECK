@@ -64,7 +64,7 @@ describe('Desktop IPCGateway', () => {
   it('processes SYSTEM_GET_OVERVIEW with valid response format', async () => {
     const handler = handlers[IPCChannels.SYSTEM_GET_OVERVIEW];
     const rawReq = {
-      id: 'a0000000-0000-0000-0000-000000000001',
+      id: 'a0000000-0000-4000-8000-000000000001',
       channel: IPCChannels.SYSTEM_GET_OVERVIEW,
       payload: {},
       timestamp: Date.now()
@@ -79,7 +79,7 @@ describe('Desktop IPCGateway', () => {
   it('handles PROJECT_GET with parsed payload', async () => {
     const handler = handlers[IPCChannels.PROJECT_GET];
     const rawReq = {
-      id: 'a0000000-0000-0000-0000-000000000002',
+      id: 'a0000000-0000-4000-8000-000000000002',
       channel: IPCChannels.PROJECT_GET,
       payload: { id: 'proj-123' },
       timestamp: Date.now()
@@ -98,7 +98,7 @@ describe('Desktop IPCGateway', () => {
 
     const handler = handlers[IPCChannels.PROJECT_GET];
     const rawReq = {
-      id: 'a0000000-0000-0000-0000-000000000003',
+      id: 'a0000000-0000-4000-8000-000000000003',
       channel: IPCChannels.PROJECT_GET,
       payload: { id: 'bad-proj' },
       timestamp: Date.now()

@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import '@nimo-deck/dashboard/theme.css';
 import {
   DashboardApp,
   DashboardProvider,

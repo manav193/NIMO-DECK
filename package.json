@@ -10,7 +10,13 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "build:desktop": "npm run build --workspace=@nimo-deck/desktop",
+    "build:web": "npm run build:web --workspace=@nimo-deck/web",
+    "dev:web": "npm run dev --workspace=@nimo-deck/web",
+    "preview:web": "npm run preview --workspace=@nimo-deck/web",
     "package:win": "npm run package:win --workspace=@nimo-deck/desktop",
+    "package:msix": "npm run package:msix --workspace=@nimo-deck/desktop",
+    "package:msix:dev": "npm run package:msix:dev --workspace=@nimo-deck/desktop",
+    "verify:msix": "npm run verify:msix --workspace=@nimo-deck/desktop",
     "sign:binaries": "powershell -ExecutionPolicy Bypass -File scripts/sign-binaries.ps1",
     "verify:signatures": "powershell -ExecutionPolicy Bypass -File scripts/verify-signatures.ps1",
     "test": "vitest run",
@@ -34,17 +40,18 @@
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^9.20.0",
+    "@microsoft/winappcli": "^0.8.0",
     "@types/adm-zip": "^0.5.8",
     "@types/archiver": "^8.0.0",
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.13.4",
     "@vitejs/plugin-react": "^5.2.0",
-    "electron": "^35.0.0",
+    "electron": "45.2.3",
     "electron-builder": "^26.18.0",
     "eslint": "^9.20.1",
     "typescript": "~5.7.3",
     "typescript-eslint": "^8.24.0",
-    "vitest": "^3.0.5"
+    "vitest": "^5.1.0"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.107.1",
@@ -54,11 +61,21 @@
     "archiver": "^8.0.0",
     "better-sqlite3": "^13.0.3",
     "chokidar": "^6.0.0",
-    "drizzle-orm": "^0.39.3",
+    "drizzle-orm": "^0.45.4",
     "eventemitter3": "^5.0.1",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
+  },
+  "allowScripts": {
+    "@microsoft/winappcli@0.8.0": true,
+    "better-sqlite3@13.0.3": false,
+    "electron@45.2.3": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "minimatch": "^11.0.5"
   }
 }

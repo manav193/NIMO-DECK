@@ -31,8 +31,9 @@ describe('Windows Authenticode & Smart App Control Pipeline', () => {
 
   it('configures electron-builder with SHA-256 and RFC 3161 timestamp server', () => {
     const pkg = JSON.parse(fs.readFileSync(desktopPackageJson, 'utf-8'));
-    expect(pkg.build?.win?.signingHashAlgorithms).toContain('sha256');
-    expect(pkg.build?.win?.rfc3161TimeStampServer).toBe('http://timestamp.digicert.com');
+    const signtool = pkg.build?.win?.signtoolOptions ?? pkg.build?.win;
+    expect(signtool?.signingHashAlgorithms).toContain('sha256');
+    expect(signtool?.rfc3161TimeStampServer).toBe('http://timestamp.digicert.com');
   });
 
   it('strictly blocks code signing certificates and private keys from Git and synchronization', () => {
