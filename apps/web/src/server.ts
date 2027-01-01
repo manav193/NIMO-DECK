@@ -135,6 +135,13 @@ export class DeckWebServer {
           return;
         }
 
+        if (req.method === 'GET' && !url.pathname.startsWith('/api/')) {
+          const served = this.tryServeStaticClient(url.pathname, res);
+          if (served) {
+            return;
+          }
+        }
+
         res.writeHead(404, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Not Found' }));
       });
@@ -155,6 +162,63 @@ export class DeckWebServer {
         resolve();
       }
     });
+  }
+
+  private resolveClientDir(): string | null {
+    const candidates = [
+      path.resolve(__dirname, 'client'),
+      path.resolve(__dirname, '../dist/client')
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(path.join(candidate, 'index.html'))) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  private tryServeStaticClient(pathname: string, res: http.ServerResponse): boolean {
+    const clientDir = this.resolveClientDir();
+    if (!clientDir) {
+      return false;
+    }
+
+    const mimeTypes: Record<string, string> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.svg': 'image/svg+xml',
+      '.png': 'image/png',
+      '.ico': 'image/x-icon'
+    };
+
+    const relativePath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const candidatePath = path.resolve(clientDir, relativePath);
+    const isInsideClientDir =
+      candidatePath === clientDir || candidatePath.startsWith(`${clientDir}${path.sep}`);
+
+    if (!isInsideClientDir) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Forbidden' }));
+      return true;
+    }
+
+    let targetFile = candidatePath;
+    if (!fs.existsSync(targetFile) || fs.statSync(targetFile).isDirectory()) {
+      // Do not fall back to index.html for missing static assets
+      if (relativePath.startsWith('assets/')) {
+        return false;
+      }
+      targetFile = path.join(clientDir, 'index.html');
+    }
+
+    const ext = path.extname(targetFile).toLowerCase();
+    const contentType = mimeTypes[ext] || 'application/octet-stream';
+    const content = fs.readFileSync(targetFile);
+    res.writeHead(200, { 'Content-Type': contentType });
+    res.end(content);
+    return true;
   }
 
   private async handleRpc(channel: string, payload: unknown): Promise<unknown> {

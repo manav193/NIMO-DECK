@@ -97,4 +97,15 @@ describe('DeckWebServer API Server', () => {
     const body = await res.json() as { general: { theme: string } };
     expect(body.general.theme).toBe('dark');
   });
+
+  it('serves built static web dashboard HTML at / and returns 404 JSON for unknown /api routes', async () => {
+    const htmlRes = await fetch(`http://127.0.0.1:${port}/`);
+    expect(htmlRes.status).toBe(200);
+    expect(htmlRes.headers.get('content-type')).toContain('text/html');
+    const html = await htmlRes.text();
+    expect(html).toContain('id="root"');
+
+    const api404 = await fetch(`http://127.0.0.1:${port}/api/unknown`);
+    expect(api404.status).toBe(404);
+  });
 });

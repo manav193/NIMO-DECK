@@ -2,32 +2,33 @@
 
 ## 1. Overview
 
-This document specifies deployment workflows for all three deployable targets of NIMO-DECK:
-1. **Windows Desktop Application (`apps/desktop`)**
-2. **Web Dashboard (`apps/web`)**
-3. **Cloud Federation Control Plane (`apps/cloud-backend`)**
+NIMO-DECK is a **desktop-first** Personal Development Operating System. Full local workstation capabilities (Chokidar filesystem watching, local Git CLI automation, embedded SQLite via `better-sqlite3`, local Content-Addressed Vault, and Windows Authenticode signing) run natively in the Electron desktop app (`apps/desktop`) and cannot run in serverless/static web hosting.
+
+This document specifies deployment workflows for all three targets of NIMO-DECK:
+1. **Windows Desktop Application (`apps/desktop`)** — Primary production runtime
+2. **Web Command Center (`apps/web`)** — Static React 19 UI (Vercel preview / remote UI) + optional self-hosted Node.js JSON-RPC server
+3. **Cloud Federation Control Plane (`apps/cloud-backend`)** — Containerized/self-hosted multi-device federation server
 
 ---
 
-## 2. Windows Desktop Deployment
+## 2. Windows Desktop Deployment (Primary Target)
 
 ### Build Prerequisites
 - Node.js >= 20.x, npm >= 10.x
-- Windows 10/11 x64 or ARM64
+- Windows 10/11 x64
 
 ### Build Windows Installer
 ```bash
 # 1. Compile monorepo workspaces
 npm run build
 
-# 2. Package desktop executable
-cd apps/desktop
-npm run build
+# 2. Package desktop installer & portable executable
+npm run package:win
 ```
 
 The resulting binaries will be created in `apps/desktop/release/`:
 - `NIMO-DECK-Setup-0.1.0.exe` (NSIS Installer)
-- `NIMO-DECK-0.1.0.exe` (Portable Single Executable)
+- `NIMO-DECK-Portable-0.1.0.exe` (Portable Single Executable)
 
 ---
 
@@ -62,15 +63,25 @@ CMD ["node", "apps/cloud-backend/dist/server.js"]
 
 ## 4. Web Dashboard Deployment (`apps/web`)
 
+### A. Static Web Preview on Vercel (Configured via `vercel.json`)
+Root `vercel.json` builds the React 19 Web Command Center as a static SPA:
+- **Build Command:** `npm run build:web` (`npm run build:client --workspace=@nimo-deck/web` via Vite)
+- **Output Directory:** `apps/web/dist/client`
+- **Runtime Behavior:** Defaults to **Interactive Preview Mode** (`MockDashboardTransport`) so the UI is immediately usable without a local SQLite/Git daemon. To connect the hosted UI to a self-hosted `DeckWebServer`, pass `?api=<server-url>&token=<DECK_AUTH_TOKEN>`.
+
+> [!NOTE]
+> Local filesystem watching, local Git orchestration, embedded SQLite, and Vault snapshot creation are **desktop-only** and are not executed by Vercel.
+
+### B. Self-Hosted Web Server (`DeckWebServer`)
 ### Environment Variables
 | Variable | Description |
 | :--- | :--- |
 | `PORT` | Web server listening port (default: `3000`) |
 | `DECK_AUTH_TOKEN` | Bearer token for authenticating `/api/deck/rpc` requests |
-| `DATABASE_PATH` | Path to local or shared SQLite database |
 
-### Launch Web Server
+### Build & Launch Web Server
 ```bash
+npm run build --workspace=@nimo-deck/web
 PORT=3000 DECK_AUTH_TOKEN=secret-bearer-token npm start --workspace=@nimo-deck/web
 ```
-Access the dashboard at `http://localhost:3000` or append `?mock=true` for demonstration mode.
+Access the live dashboard at `http://localhost:3000/?mock=false&token=secret-bearer-token` or open `http://localhost:3000/?mock=true` for demonstration mode.
