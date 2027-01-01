@@ -80,15 +80,21 @@ Content-Type: application/json
 
 ## 5. Development & Running
 
-### Build Web Application
+### Build Web Application (TypeScript Server + Vite Static Client)
 ```bash
+# Full web build (compiles server to dist/ and bundles client SPA to dist/client/)
 npm run build --workspace=@nimo-deck/web
+
+# Client-only static bundle (used by Vercel via vercel.json)
+npm run build:web
 ```
 
-### Start Backend API Server
+### Start Backend API & Static UI Server
 ```bash
 PORT=3000 DECK_AUTH_TOKEN=my-secret-token npm start --workspace=@nimo-deck/web
 ```
 
-### Standalone / Demo Mode
-The web interface can also be previewed offline or in demo environments without a running server by appending `?mock=true` to the URL.
+### Connection Modes & Desktop-First Note
+- **Standalone / Demo Preview (Default on static hosts like Vercel):** Automatically uses `MockDashboardTransport` when no `?api=`, `?token=`, or `?mock=false` parameter is provided, with a dismissible notice explaining that local filesystem watching, Git automation, SQLite, and Vault snapshots run in the Electron Desktop App (`apps/desktop`).
+- **Live Backend Mode:** Pass `?mock=false&token=<DECK_AUTH_TOKEN>` (when served by `DeckWebServer`) or `?api=http://localhost:3000&token=<DECK_AUTH_TOKEN>` (from a static deployment) to connect via `HttpDashboardTransport`.
+- **Force Demo Mode:** Append `?mock=true` to the URL at any time.
