@@ -1,103 +1,171 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, FolderGit2, Activity, ShieldCheck, Brain, ArrowRight, Settings } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  Search,
+  FolderGit2,
+  FolderOpen,
+  FileCode2,
+  Activity,
+  Cloud,
+  ShieldCheck,
+  Brain,
+  Milestone,
+  History,
+  LayoutDashboard,
+  Settings,
+  Sun,
+  Moon,
+  PanelLeft,
+  Bell,
+  Compass
+} from 'lucide-react';
+import type { Project } from '@nimo-deck/shared';
+import { GithubIcon } from '../common/Icons.js';
 import { useDashboard } from '../../context/DashboardContext.js';
+import {
+  buildCommandPaletteItems,
+  filterAndRankCommands,
+  type CommandIconId
+} from '../../services/command-registry.js';
 
-interface PaletteCommand {
-  id: string;
-  title: string;
-  category: string;
-  icon: React.ReactNode;
-  action: () => void;
+function renderCommandIcon(iconId: CommandIconId, theme: 'dark' | 'light'): React.ReactNode {
+  switch (iconId) {
+    case 'overview':
+      return <LayoutDashboard size={16} />;
+    case 'projects':
+      return <FolderGit2 size={16} />;
+    case 'explorer':
+      return <FileCode2 size={16} />;
+    case 'timeline':
+      return <Activity size={16} />;
+    case 'github':
+      return <GithubIcon size={16} />;
+    case 'drive':
+      return <Cloud size={16} />;
+    case 'intelligence':
+      return <Brain size={16} />;
+    case 'roadmaps':
+      return <Milestone size={16} />;
+    case 'history':
+      return <History size={16} />;
+    case 'vault':
+      return <ShieldCheck size={16} />;
+    case 'settings':
+      return <Settings size={16} />;
+    case 'project-workspace':
+      return <FolderOpen size={16} />;
+    case 'theme':
+      return theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />;
+    case 'sidebar':
+      return <PanelLeft size={16} />;
+    case 'notifications':
+      return <Bell size={16} />;
+    case 'onboarding':
+      return <Compass size={16} />;
+  }
 }
 
 export const CommandPalette: React.FC = () => {
   const {
     isCommandPaletteOpen,
     setCommandPaletteOpen,
-    setActiveView
+    setActiveView,
+    setSelectedProjectId,
+    theme,
+    toggleTheme,
+    isSidebarCollapsed,
+    toggleSidebar,
+    setNotificationCenterOpen,
+    unreadNotificationsCount,
+    setOnboardingOpen,
+    service
   } = useDashboard();
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [projects, setProjects] = useState<Project[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {
-    if (isCommandPaletteOpen) {
-      setQuery('');
+    if (!isCommandPaletteOpen) return;
+
+    setQuery('');
+    setSelectedIndex(0);
+    const focusTimer = setTimeout(() => inputRef.current?.focus(), 50);
+
+    let cancelled = false;
+    service
+      .listProjects()
+      .then((list) => {
+        if (!cancelled) {
+          setProjects(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setProjects([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(focusTimer);
+    };
+  }, [isCommandPaletteOpen, service]);
+
+  const commands = useMemo(
+    () =>
+      buildCommandPaletteItems(
+        {
+          projects,
+          theme,
+          isSidebarCollapsed,
+          unreadNotificationsCount
+        },
+        {
+          navigateToView: (view) => setActiveView(view),
+          openProject: (projectId) => setSelectedProjectId(projectId),
+          toggleTheme,
+          toggleSidebar,
+          openNotifications: () => setNotificationCenterOpen(true),
+          openOnboarding: () => setOnboardingOpen(true),
+          closePalette: () => setCommandPaletteOpen(false)
+        }
+      ),
+    [
+      projects,
+      theme,
+      isSidebarCollapsed,
+      unreadNotificationsCount,
+      setActiveView,
+      setSelectedProjectId,
+      toggleTheme,
+      toggleSidebar,
+      setNotificationCenterOpen,
+      setOnboardingOpen,
+      setCommandPaletteOpen
+    ]
+  );
+
+  const filtered = useMemo(
+    () => filterAndRankCommands(commands, query),
+    [commands, query]
+  );
+
+  useEffect(() => {
+    if (selectedIndex >= filtered.length && filtered.length > 0) {
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [isCommandPaletteOpen]);
+  }, [filtered.length, selectedIndex]);
+
+  useEffect(() => {
+    const activeNode = itemRefs.current[selectedIndex];
+    if (activeNode && typeof activeNode.scrollIntoView === 'function') {
+      activeNode.scrollIntoView({ block: 'nearest' });
+    }
+  }, [selectedIndex]);
 
   if (!isCommandPaletteOpen) return null;
-
-  const commands: PaletteCommand[] = [
-    {
-      id: 'view-overview',
-      title: 'Go to Developer Overview',
-      category: 'Navigation',
-      icon: <ArrowRight size={16} />,
-      action: () => {
-        setActiveView('overview');
-        setCommandPaletteOpen(false);
-      }
-    },
-    {
-      id: 'view-projects',
-      title: 'View All Registered Projects',
-      category: 'Navigation',
-      icon: <FolderGit2 size={16} />,
-      action: () => {
-        setActiveView('projects');
-        setCommandPaletteOpen(false);
-      }
-    },
-    {
-      id: 'view-timeline',
-      title: 'Inspect Activity Timeline',
-      category: 'Navigation',
-      icon: <Activity size={16} />,
-      action: () => {
-        setActiveView('timeline');
-        setCommandPaletteOpen(false);
-      }
-    },
-    {
-      id: 'view-vault',
-      title: 'Open Vault & Audit Verifier',
-      category: 'Safety & Recovery',
-      icon: <ShieldCheck size={16} />,
-      action: () => {
-        setActiveView('vault');
-        setCommandPaletteOpen(false);
-      }
-    },
-    {
-      id: 'view-ai',
-      title: 'Run AI Codebase Intelligence Analysis',
-      category: 'Intelligence',
-      icon: <Brain size={16} />,
-      action: () => {
-        setActiveView('intelligence');
-        setCommandPaletteOpen(false);
-      }
-    },
-    {
-      id: 'view-settings',
-      title: 'Configure Providers & Security Settings',
-      category: 'Settings',
-      icon: <Settings size={16} />,
-      action: () => {
-        setActiveView('settings');
-        setCommandPaletteOpen(false);
-      }
-    }
-  ];
-
-  const filtered = commands.filter((c) =>
-    c.title.toLowerCase().includes(query.toLowerCase()) ||
-    c.category.toLowerCase().includes(query.toLowerCase())
-  );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
@@ -105,7 +173,7 @@ export const CommandPalette: React.FC = () => {
       setSelectedIndex((prev) => (prev + 1) % Math.max(1, filtered.length));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev - 1 + filtered.length) % Math.max(1, filtered.length));
+      setSelectedIndex((prev) => (prev - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length));
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (filtered[selectedIndex]) {
@@ -116,6 +184,9 @@ export const CommandPalette: React.FC = () => {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command Palette"
       style={{
         position: 'fixed',
         inset: 0,
@@ -134,7 +205,7 @@ export const CommandPalette: React.FC = () => {
       <div
         style={{
           width: '100%',
-          maxWidth: '580px',
+          maxWidth: '600px',
           backgroundColor: 'var(--deck-bg-surface)',
           border: '1px solid var(--deck-border)',
           borderRadius: 'var(--deck-radius-xl)',
@@ -158,7 +229,7 @@ export const CommandPalette: React.FC = () => {
           <input
             ref={inputRef}
             type="text"
-            placeholder="Type a command or view name..."
+            placeholder="Jump to a project, view, or quick action..."
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -179,10 +250,14 @@ export const CommandPalette: React.FC = () => {
         </div>
 
         {/* Results List */}
-        <div style={{ maxHeight: '340px', overflowY: 'auto', padding: '8px' }}>
+        <div
+          role="listbox"
+          aria-label="Command results"
+          style={{ maxHeight: '360px', overflowY: 'auto', padding: '8px' }}
+        >
           {filtered.length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: 'var(--deck-text-muted)', fontSize: '13px' }}>
-              No commands matching "{query}"
+              No projects or commands matching &quot;{query}&quot;
             </div>
           ) : (
             filtered.map((item, idx) => {
@@ -190,12 +265,18 @@ export const CommandPalette: React.FC = () => {
               return (
                 <div
                   key={item.id}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  role="option"
+                  aria-selected={isSelected}
                   onClick={() => item.action()}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: '12px',
                     padding: '10px 14px',
                     borderRadius: 'var(--deck-radius-md)',
                     backgroundColor: isSelected ? 'var(--deck-accent-blue-subtle)' : 'transparent',
@@ -204,28 +285,95 @@ export const CommandPalette: React.FC = () => {
                     transition: 'all 0.1s ease'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ color: isSelected ? 'var(--deck-accent-blue-light)' : 'var(--deck-text-muted)' }}>
-                      {item.icon}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
+                    <span
+                      style={{
+                        color: isSelected ? 'var(--deck-accent-blue-light)' : 'var(--deck-text-muted)',
+                        flexShrink: 0,
+                        display: 'flex'
+                      }}
+                    >
+                      {renderCommandIcon(item.iconId, theme)}
                     </span>
-                    <span style={{ fontSize: '13px', fontWeight: isSelected ? 600 : 500 }}>
-                      {item.title}
+                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                      <span
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: isSelected ? 600 : 500,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {item.title}
+                      </span>
+                      {item.subtitle && (
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            color: 'var(--deck-text-muted)',
+                            fontFamily: item.category === 'Projects' ? 'var(--deck-font-mono)' : 'inherit',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {item.subtitle}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    {item.badge && (
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 600,
+                          padding: '2px 6px',
+                          borderRadius: 'var(--deck-radius-sm)',
+                          backgroundColor: 'var(--deck-bg-surface-elevated)',
+                          border: '1px solid var(--deck-border)',
+                          color: 'var(--deck-text-secondary)'
+                        }}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        color: 'var(--deck-text-muted)',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em'
+                      }}
+                    >
+                      {item.category}
                     </span>
                   </div>
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--deck-text-muted)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em'
-                    }}
-                  >
-                    {item.category}
-                  </span>
                 </div>
               );
             })
           )}
+        </div>
+
+        {/* Footer Hints */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '8px 16px',
+            borderTop: '1px solid var(--deck-border)',
+            backgroundColor: 'var(--deck-bg-navy)',
+            fontSize: '11px',
+            color: 'var(--deck-text-muted)'
+          }}
+        >
+          <span>↑↓ Navigate · ↵ Open · ESC Close</span>
+          <span>
+            {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
+          </span>
         </div>
       </div>
     </div>

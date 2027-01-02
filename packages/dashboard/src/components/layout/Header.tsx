@@ -104,7 +104,7 @@ export const Header: React.FC = () => {
           }}
         >
           <Search size={14} />
-          <span style={{ flex: 1 }}>Search commands & files...</span>
+          <span style={{ flex: 1 }}>Search projects & commands...</span>
           <span
             style={{
               display: 'flex',
