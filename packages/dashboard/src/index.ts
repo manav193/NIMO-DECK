@@ -5,6 +5,7 @@ export * from './services/http-transport.js';
 export * from './services/mock-transport.js';
 export * from './services/dashboard-service.js';
 export * from './services/command-registry.js';
+export * from './services/vault-inspector.js';
 export * from './context/DashboardContext.js';
 
 // Common Components
