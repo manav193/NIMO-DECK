@@ -199,6 +199,29 @@ export class DashboardService {
     );
   }
 
+  async executeRestore(data: {
+    snapshotId: string;
+    projectPath: string;
+    confirmRestore: boolean;
+  }): Promise<{
+    restored: boolean;
+    snapshotId: string;
+    safetySnapshotId: string;
+    filesRestored: number;
+    timestamp: string;
+  }> {
+    return this.transport.invoke<
+      typeof data,
+      {
+        restored: boolean;
+        snapshotId: string;
+        safetySnapshotId: string;
+        filesRestored: number;
+        timestamp: string;
+      }
+    >(IPCChannels.VAULT_RESTORE_EXECUTE, data);
+  }
+
   async generateChangelog(data: { projectId: string; version: string; title: string }): Promise<ChangelogRecord> {
     return this.transport.invoke<typeof data, ChangelogRecord>(
       IPCChannels.VAULT_GENERATE_CHANGELOG,

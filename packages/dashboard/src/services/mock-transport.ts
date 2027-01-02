@@ -121,6 +121,62 @@ export class MockDashboardTransport implements IDashboardTransport {
     }
   ];
 
+  private mockVaultSnapshots: VaultSnapshot[] = [
+    {
+      id: 'snap-1',
+      projectId: 'proj-1',
+      commitSha: '7e38a37f59d4c1b98a3e78f6a39d8e7c5b4a3f12',
+      patchData: '',
+      description: 'Phase 6 Golden Recovery Checkpoint',
+      snapshotType: 'FULL',
+      rootHash: '7e38a37f59d4c1b98a3e78f6a39d8e7c5b4a3f127e38a37f59d4c1b98a3e78f6',
+      fileCount: 142,
+      sizeBytes: 4210000,
+      isPinned: true,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
+    },
+    {
+      id: 'snap-2',
+      projectId: 'proj-1',
+      commitSha: 'c41d8b2a90e5f1c34b2a89d7e10f3c6a8d2e4b90',
+      patchData: '',
+      description: 'Dashboard Command Palette Differential Save',
+      snapshotType: 'DIFFERENTIAL',
+      parentSnapshotId: 'snap-1',
+      rootHash: 'c41d8b2a90e5f1c34b2a89d7e10f3c6a8d2e4b90c41d8b2a90e5f1c34b2a89d7',
+      fileCount: 145,
+      sizeBytes: 684000,
+      isPinned: false,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 8)
+    },
+    {
+      id: 'snap-3',
+      projectId: 'proj-1',
+      commitSha: 'e04efd0f59d4c1b98a3e78f6a39d8e7c5b4a3f12',
+      patchData: '',
+      description: 'Pre-Vault State Checkpoint',
+      snapshotType: 'FULL',
+      rootHash: 'e04efd0f59d4c1b98a3e78f6a39d8e7c5b4a3f12e04efd0f59d4c1b98a3e78f6',
+      fileCount: 110,
+      sizeBytes: 3100000,
+      isPinned: false,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24)
+    },
+    {
+      id: 'snap-apollo-1',
+      projectId: 'proj-2',
+      commitSha: 'a1b2c3d4e5f67890123456789012345678901234',
+      patchData: '',
+      description: 'Telemetry Collector v2.1 Release Baseline',
+      snapshotType: 'FULL',
+      rootHash: 'a1b2c3d4e5f67890123456789012345678901234a1b2c3d4e5f6789012345678',
+      fileCount: 84,
+      sizeBytes: 1920000,
+      isPinned: true,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5)
+    }
+  ];
+
   async invoke<TRequest = unknown, TResponse = unknown>(
     channel: string,
     payload?: TRequest
@@ -459,35 +515,11 @@ export class MockDashboardTransport implements IDashboardTransport {
       }
 
       case IPCChannels.VAULT_LIST_SNAPSHOTS: {
-        const snapshots: VaultSnapshot[] = [
-          {
-            id: 'snap-1',
-            projectId: 'proj-1',
-            commitSha: '7e38a37f59d4c1b98a3e78f6a39d8e7c5b4a3f12',
-            patchData: '',
-            description: 'Phase 6 Golden Recovery Checkpoint',
-            snapshotType: 'FULL',
-            rootHash: '7e38a37f59d4c1b98a3e78f6a39d8e7c5b4a3f127e38a37f59d4c1b98a3e78f6',
-            fileCount: 142,
-            sizeBytes: 4210000,
-            isPinned: true,
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2)
-          },
-          {
-            id: 'snap-2',
-            projectId: 'proj-1',
-            commitSha: 'e04efd0f59d4c1b98a3e78f6a39d8e7c5b4a3f12',
-            patchData: '',
-            description: 'Pre-Vault State Checkpoint',
-            snapshotType: 'FULL',
-            rootHash: 'e04efd0f59d4c1b98a3e78f6a39d8e7c5b4a3f12e04efd0f59d4c1b98a3e78f6',
-            fileCount: 110,
-            sizeBytes: 3100000,
-            isPinned: false,
-            createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24)
-          }
-        ];
-        return snapshots as TResponse;
+        const projectId = p?.projectId as string | undefined;
+        const filtered = projectId
+          ? this.mockVaultSnapshots.filter((s) => s.projectId === projectId)
+          : [...this.mockVaultSnapshots];
+        return filtered as TResponse;
       }
 
       case IPCChannels.VAULT_VERIFY_CHAIN: {
@@ -500,17 +532,108 @@ export class MockDashboardTransport implements IDashboardTransport {
       }
 
       case IPCChannels.VAULT_RESTORE_PREVIEW: {
-        const preview: RestorePreview = {
-          snapshotId: 'snap-1',
-          targetPath: 'C:\\Users\\manav\\OneDrive\\NIMO-DECK',
+        const snapshotId = (p?.snapshotId as string) || 'snap-1';
+        const targetPath = (p?.projectPath as string) || 'C:\\Users\\manav\\OneDrive\\NIMO-DECK';
+
+        const previewBySnapshot: Record<string, Omit<RestorePreview, 'snapshotId' | 'targetPath'>> = {
+          'snap-1': {
+            filesToCreate: ['packages/vault/src/cas/blob-store.ts'],
+            filesToOverwrite: [
+              'packages/dashboard/src/services/mock-transport.ts',
+              'packages/dashboard/src/components/views/VaultView.tsx'
+            ],
+            filesToDelete: [],
+            filesUnchanged: ['packages/shared/src/index.ts', 'packages/core/src/index.ts'],
+            isWorkingTreeDirty: true,
+            requiresConfirmation: true
+          },
+          'snap-2': {
+            filesToCreate: [
+              'packages/dashboard/src/services/command-registry.ts',
+              'packages/dashboard/tests/command-registry.test.ts'
+            ],
+            filesToOverwrite: ['packages/dashboard/src/components/layout/CommandPalette.tsx'],
+            filesToDelete: [],
+            filesUnchanged: [
+              'packages/shared/src/index.ts',
+              'packages/core/src/index.ts',
+              'packages/dashboard/src/index.ts'
+            ],
+            isWorkingTreeDirty: false,
+            requiresConfirmation: true
+          },
+          'snap-3': {
+            filesToCreate: [],
+            filesToOverwrite: [
+              'packages/core/src/database/schema.ts',
+              'packages/shared/src/contracts/ipc.ts'
+            ],
+            filesToDelete: ['packages/vault/src/engine/deck-vault-engine.ts'],
+            filesUnchanged: ['packages/shared/src/index.ts'],
+            isWorkingTreeDirty: true,
+            requiresConfirmation: true
+          },
+          'snap-apollo-1': {
+            filesToCreate: ['src/collector/metrics-stream.ts'],
+            filesToOverwrite: ['src/collector/pipeline.ts'],
+            filesToDelete: [],
+            filesUnchanged: ['package.json', 'tsconfig.json'],
+            isWorkingTreeDirty: false,
+            requiresConfirmation: true
+          }
+        };
+
+        const preset = previewBySnapshot[snapshotId] ?? {
           filesToCreate: [],
-          filesToOverwrite: ['packages/dashboard/src/services/mock-transport.ts'],
+          filesToOverwrite: ['README.md'],
           filesToDelete: [],
-          filesUnchanged: ['packages/shared/src/index.ts', 'packages/core/src/index.ts'],
-          isWorkingTreeDirty: true,
+          filesUnchanged: ['package.json'],
+          isWorkingTreeDirty: false,
           requiresConfirmation: true
         };
+
+        const preview: RestorePreview = {
+          snapshotId,
+          targetPath,
+          ...preset
+        };
         return preview as TResponse;
+      }
+
+      case IPCChannels.VAULT_RESTORE_EXECUTE: {
+        const snapshotId = (p?.snapshotId as string) || '';
+        const confirmRestore = Boolean(p?.confirmRestore);
+
+        if (!confirmRestore) {
+          throw new Error('Safe restore blocked: confirmRestore must be explicitly set to true.');
+        }
+
+        const source = this.mockVaultSnapshots.find((s) => s.id === snapshotId);
+        const safetySnapshotId = `snap-safety-${Date.now()}`;
+        const safetySnapshot: VaultSnapshot = {
+          id: safetySnapshotId,
+          projectId: source?.projectId || 'proj-1',
+          commitSha: source?.commitSha,
+          patchData: '',
+          description: `Auto Safety Pre-Restore Snapshot (before restoring ${snapshotId})`,
+          snapshotType: 'SAFETY_PRE_RESTORE',
+          parentSnapshotId: source?.id,
+          rootHash: 'f1e2d3c4b5a697887766554433221100ffeeddccbbaa99887766554433221100',
+          fileCount: source?.fileCount ?? 1,
+          sizeBytes: Math.max(128000, Math.round((source?.sizeBytes ?? 512000) * 0.2)),
+          isPinned: true,
+          createdAt: new Date()
+        };
+
+        this.mockVaultSnapshots.unshift(safetySnapshot);
+
+        return {
+          restored: true,
+          snapshotId,
+          safetySnapshotId,
+          filesRestored: source?.fileCount ?? 1,
+          timestamp: new Date().toISOString()
+        } as TResponse;
       }
 
       case IPCChannels.VAULT_GENERATE_CHANGELOG: {
